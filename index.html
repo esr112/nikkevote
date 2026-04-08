@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIKKE 득표수 현황</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #1a1a1a;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .card {
+            background-color: #2a2a2a;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+            position: relative;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .rank-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: #ff3366;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 0.9em;
+            z-index: 10;
+        }
+        .card img {
+            width: 100%;
+            max-width: 150px;
+            height: auto;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            background-color: #333;
+        }
+        .name {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .votes {
+            font-size: 1.2em;
+            color: #ffcc00;
+            font-weight: bold;
+        }
+        .loading {
+            text-align: center;
+            font-size: 1.2em;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>니케(NIKKE) 실시간 득표수 현황</h1>
+    <div id="loading" class="loading">데이터를 불러오는 중입니다...</div>
+    <div class="container" id="nikke-container"></div>
+
+    <script src="special-data.js"></script> 
+    <script>
+        const API_URL = "https://sg-act.playerinfinite.com/api/flow_direct/Wand-20260313030456-F11abdf763f1c?u=c4c1d041-99fb-4c4d-86e2-d459aae3d506&a=10005&ts=1775671683&s=f57651797e5089ef5c3392ff813df14b";
+        const PROXY_URL = "https://api.allorigins.win/get?url=" + encodeURIComponent(API_URL);
+        const BASE_IMG_URL = "https://nikke-kr.com/events/nikkevote3.5th/"; 
+
+        async function fetchVotes() {
+            try {
+                const response = await fetch(PROXY_URL);
+                if (!response.ok) throw new Error('네트워크 응답이 정상이 아닙니다.');
+                
+                const proxyData = await response.json();
+                const actualData = JSON.parse(proxyData.contents);
+
+                if (actualData.code === 0 && actualData.data && actualData.data.vote_list) {
+                    renderList(actualData.data.vote_list);
+                } else {
+                    throw new Error("예상치 못한 데이터 구조입니다.");
+                }
+
+            } catch (error) {
+                console.error("데이터를 불러오는데 실패했습니다:", error);
+                document.getElementById('loading').innerText = "데이터를 불러오는 데 실패했습니다. 콘솔을 확인해주세요.";
+            }
+        }
+
+        function renderList(voteList) {
+            document.getElementById('loading').style.display = 'none';
+            const container = document.getElementById('nikke-container');
+            container.innerHTML = '';
+
+            voteList.forEach((voteData, index) => {
+                const nikke = nikkeList.find(n => n.id === voteData.vote_id);
+                
+                if (!nikke) return;
+
+                const card = document.createElement('div');
+                card.className = 'card';
+
+                const rankBadge = document.createElement('div');
+                rankBadge.className = 'rank-badge';
+                rankBadge.textContent = `${index + 1}위`;
+
+                const img = document.createElement('img');
+                img.src = BASE_IMG_URL + nikke.imgsele; 
+                img.alt = nikke.nameko;
+                img.onerror = () => { img.src = 'https://via.placeholder.com/150x150?text=No+Image'; };
+
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'name';
+                nameDiv.textContent = nikke.nameko;
+
+                const voteDiv = document.createElement('div');
+                voteDiv.className = 'votes';
+                voteDiv.textContent = Number(voteData.vote_num).toLocaleString() + " 표";
+
+                card.appendChild(rankBadge);
+                card.appendChild(img);
+                card.appendChild(nameDiv);
+                card.appendChild(voteDiv);
+
+                container.appendChild(card);
+            });
+        }
+
+        window.onload = fetchVotes;
+    </script>
+</body>
+</html>
